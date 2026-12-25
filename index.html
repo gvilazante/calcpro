@@ -8,6 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="CalcPro HP" />
 <meta name="theme-color" content="#0b0d10" />
 <title>CalcPro — Financeira RPN &amp; Científica</title>
+<link rel="manifest" href="manifest.json" />
+<script>
+  /* PWA offline: opcional; sem suporte ou sem o sw.js, o app funciona igual. */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
 <style>
   :root {
     --bg: #0b0d10;

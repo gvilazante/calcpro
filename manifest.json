@@ -1,0 +1,12 @@
+{
+  "id": "./",
+  "name": "CalcPro — Financeira RPN & Científica",
+  "short_name": "CalcPro HP",
+  "description": "Calculadora financeira RPN, científica e programável, com calendário DU/252 ANBIMA offline.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10"
+}
