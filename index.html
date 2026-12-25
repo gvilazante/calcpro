@@ -1267,7 +1267,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     <div style="font-size:12.5px; color:#c6cdd8; line-height:1.5;">
       <p style="margin:0 0 8px;"><strong style="color:var(--gold);">Financeira (RPN / HP-12C):</strong></p>
       <ul style="margin:0 0 12px; padding-left:18px;">
-        <li>Digite o número e pressione <strong>n, i, PV, PMT, FV</strong> para armazenar; pressione a mesma tecla sem digitar novo valor para <strong>calcular</strong>.</li>
+        <li>Digite o número e pressione <strong>n, i, PV, PMT, FV</strong> para armazenar; logo após uma operação TVM, pressione outra dessas teclas para <strong>calcular</strong>.</li>
         <li><strong>f + yˣ</strong> limpa TVM (FIN); <strong>f + 1/x</strong> limpa registros e CFs (REG).</li>
         <li><strong>f + %</strong> seguido de 0–9 define casas decimais (FIX).</li>
         <li><strong>g + PV</strong> = CF₀ · <strong>g + PMT</strong> = CFⱼ · <strong>g + FV</strong> = Nⱼ · <strong>f + PV</strong> = NPV (usa <code>i</code>) · <strong>f + FV</strong> = IRR.</li>
@@ -1277,7 +1277,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       <p style="margin:0 0 8px;"><strong style="color:var(--blue);">Científica (Algébrica):</strong></p>
       <ul style="margin:0 0 12px; padding-left:18px;">
         <li>Suporta parênteses aninhados, multiplicação implícita (<code>2(3+4)</code>, <code>3π</code>) e cálculo em tempo real.</li>
-        <li>Toque em <strong>2nd</strong> para <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>exp</code>, <code>10^x</code>, <code>cbrt</code>, <code>nCr(n,k)</code>, <code>nPr(n,k)</code> e vírgula.</li>
+        <li>Toque em <strong>2nd</strong> para <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>exp</code>, <code>10^x</code>, <code>cbrt</code>, <code>nCr(n;k)</code>, <code>nPr(n;k)</code> e o separador <code>;</code>.</li>
         <li>Toque em qualquer linha do histórico para reutilizar a expressão ou resultado.</li>
       </ul>
       <p style="margin:0 0 8px;"><strong style="color:var(--ok);">Modo Programável (Excel EN + ANBIMA):</strong></p>
@@ -1623,11 +1623,12 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     regs: Array(10).fill(0),
     cf0: 0,
     cfs: [], // [{cf, n}]
+    tvmReady: true, // true: a próxima tecla TVM calcula; false: X é novo, então armazena
     err: null,
     status: 'RPN pronto',
 
     x() { return this.stack[0]; },
-    setX(val) { this.stack[0] = Object.is(val, -0) ? 0 : val; },
+    setX(val) { this.stack[0] = Object.is(val, -0) ? 0 : val; this.tvmReady = false; },
     lift() {
       if (this.liftPending) {
         this.stack[3] = this.stack[2];
@@ -1636,7 +1637,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       }
     },
     drop(result) {
-      this.stack[0] = Object.is(result, -0) ? 0 : result;
+      this.setX(result);
       this.stack[1] = this.stack[2];
       this.stack[2] = this.stack[3];
     },
@@ -1775,6 +1776,15 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       // f-shifted actions
       if (this.mod === 'f') {
         this.mod = null;
+        if (key === 'CLX') { // BKSP: antes do commit, para ainda haver dígito a apagar
+          if (this.entering) {
+            const rest = this.buf.slice(0, -1);
+            this.buf = rest === '' || rest === '-' ? '0' : rest;
+          }
+          this.status = 'RPN pronto';
+          this.render();
+          return;
+        }
         this.commitBuffer();
         switch (key) {
           case 'YX': // CLEAR FIN
@@ -1868,9 +1878,6 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           case 'RDN': // x<>y
             this.swapXY();
             break;
-          case 'CLX': // backspace
-            if (this.entering) this.buf = this.buf.slice(0, -1);
-            break;
           case 'i': { // Simple interest (360)
             const n = this.tvm.n, i = this.tvm.i / 100, pv = this.tvm.PV;
             const int360 = (-pv * i * n) / 360;
@@ -1897,6 +1904,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           case 'n': // 12x
             this.tvm.n = this.x() * 12;
             this.setX(this.tvm.n);
+            this.tvmReady = true;
             this.liftPending = true;
             this.status = `n = ${formatCompact(this.tvm.n)} (12×)`;
             Tape.push('HP', 'g 12× → n', this.tvm.n);
@@ -1904,6 +1912,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           case 'i': // 12/
             this.tvm.i = this.x() / 12;
             this.setX(this.tvm.i);
+            this.tvmReady = true;
             this.liftPending = true;
             this.status = `i = ${formatCompact(this.tvm.i)}% (12÷)`;
             Tape.push('HP', 'g 12÷ → i', this.tvm.i);
@@ -2043,6 +2052,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         this.stack[2] = this.stack[1];
         this.stack[1] = this.stack[0];
         this.liftPending = false;
+        this.tvmReady = false;
         this.status = 'ENTER';
         this.render();
         persist();
@@ -2073,6 +2083,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         this.stack[1] = this.stack[2];
         this.stack[2] = this.stack[3];
         this.stack[3] = x0;
+        this.tvmReady = false;
         this.liftPending = true;
         this.status = 'R↓';
         this.render();
@@ -2163,10 +2174,9 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         return;
       }
 
-      // TVM Keys: store if user entered a number, otherwise solve!
+      // TVM Keys (HP-12C): store if X is new since the last TVM operation, otherwise solve
       if (['n', 'i', 'PV', 'PMT', 'FV'].includes(key)) {
-        const wasEntering = this.entering;
-        if (wasEntering) {
+        if (this.entering || !this.tvmReady) {
           this.commitBuffer();
           this.tvm[key] = this.x();
           this.liftPending = true;
@@ -2188,6 +2198,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           this.status = `Calculado ${key}`;
           Tape.push('HP', `SOLVE ${key} (${this.beg ? 'BEG' : 'END'})`, res);
         }
+        this.tvmReady = true;
         this.render();
         persist();
       }
@@ -2197,6 +2208,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       const tmp = this.stack[0];
       this.stack[0] = this.stack[1];
       this.stack[1] = tmp;
+      this.tvmReady = false;
       this.liftPending = true;
       this.status = 'x≷y';
     },
@@ -2356,6 +2368,8 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           }
           if (op === '!' || op === '%') {
             output.push({ type: 'op', val: op });
+          } else if (op === 'u-') {
+            ops.push({ type: 'op', val: op }); // prefixo: não desempilha operadores à esquerda
           } else {
             while (ops.length) {
               const top = ops[ops.length - 1];
@@ -2752,6 +2766,52 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     return NaN;
   }
 
+  // Excel: DURATION(settlement, maturity, coupon, yld, frequency, [basis])
+  function excelDuration(a) {
+    if (a.length < 5) throw new Error('DURATION(settlement, maturity, coupon, yld, frequency, [basis])');
+    const [settlement, maturity, coupon, yld, freq, basis = 0] = a;
+    const DAY = 86400000;
+    const s = ANBIMA.parseDateUTC(settlement);
+    const m = ANBIMA.parseDateUTC(maturity);
+    if (s >= m) throw new Error('settlement deve ser anterior a maturity');
+    if (![1, 2, 4].includes(freq)) throw new Error('frequency deve ser 1, 2 ou 4');
+    if (![0, 1, 2, 3, 4].includes(basis)) throw new Error('basis deve ser de 0 a 4');
+    const ymd = (ms) => { const d = new Date(ms); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
+    const lastDay = (y, mo) => new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    const [my, mm, md] = ymd(m);
+    const eom = md === lastDay(my, mm);
+    const couponDate = (k) => { // k cupons antes do vencimento
+      const [y, mo] = ymd(Date.UTC(my, mm - (k * 12) / freq, 1));
+      return Date.UTC(y, mo, eom ? lastDay(y, mo) : Math.min(md, lastDay(y, mo)));
+    };
+    let n = 1;
+    while (couponDate(n) > s) n++;
+    const prev = couponDate(n), nextC = couponDate(n - 1);
+    const days360 = (d1, d2) => {
+      let [y1, m1, x1] = ymd(d1), [y2, m2, x2] = ymd(d2);
+      if (basis === 0) {
+        const feb1 = m1 === 1 && x1 === lastDay(y1, m1);
+        if (feb1 && m2 === 1 && x2 === lastDay(y2, m2)) x2 = 30;
+        if (feb1) x1 = 30;
+        if (x2 === 31 && x1 >= 30) x2 = 30;
+      } else if (x2 === 31) x2 = 30;
+      if (x1 === 31) x1 = 30;
+      return (y2 - y1) * 360 + (m2 - m1) * 30 + (x2 - x1);
+    };
+    let frac; // fração do período de cupom até o próximo pagamento
+    if (basis === 0 || basis === 4) frac = 1 - days360(prev, s) / (360 / freq);
+    else if (basis === 1) frac = (nextC - s) / (nextC - prev);
+    else frac = (nextC - s) / DAY / ((basis === 2 ? 360 : 365) / freq);
+    let pv = 0, weighted = 0;
+    for (let k = 0; k < n; k++) {
+      const t = frac + k;
+      const dcf = (coupon / freq + (k === n - 1 ? 1 : 0)) / Math.pow(1 + yld / freq, t);
+      pv += dcf;
+      weighted += (t / freq) * dcf;
+    }
+    return weighted / pv;
+  }
+
   /* =========================================================
      MODULE 3: PROGRAMMABLE DSL ENGINE (SAFE AST, ZERO EVAL)
      ========================================================= */
@@ -2879,27 +2939,28 @@ CONVEXITY(10%, 5, 10%, 1000)`
         return left;
       };
       const parseMul = () => {
-        let left = parseUnary();
+        let left = parsePow();
         while (peek().t === '*' || peek().t === '/') {
           const op = next().v;
-          const right = parseUnary();
+          const right = parsePow();
           left = { k: 'bin', op, left, right };
+        }
+        return left;
+      };
+      // Precedência do Excel: sinal unário antes de ^, e ^ associa à esquerda
+      const parsePow = () => {
+        let left = parseUnary();
+        while (peek().t === '^') {
+          next();
+          const right = parseUnary();
+          left = { k: 'bin', op: '^', left, right };
         }
         return left;
       };
       const parseUnary = () => {
         if (peek().t === '-') { next(); return { k: 'neg', arg: parseUnary() }; }
         if (peek().t === '+') { next(); return parseUnary(); }
-        return parsePow();
-      };
-      const parsePow = () => {
-        let base = parsePostfix();
-        if (peek().t === '^') {
-          next();
-          const exp = parseUnary();
-          return { k: 'bin', op: '^', left: base, right: exp };
-        }
-        return base;
+        return parsePostfix();
       };
       const parsePostfix = () => {
         let node = parsePrimary();
@@ -3127,7 +3188,9 @@ CONVEXITY(10%, 5, 10%, 1000)`
       },
 
       // Fixed income & derivatives
+      // Duas formas: 1º argumento data = assinatura do Excel; número = nº de períodos
       duration: (a) => {
+        if (typeof a[0] === 'string') return excelDuration(a);
         if (a.length < 3) throw new Error('DURATION(ytm, nper, coupon_rate, [fv])');
         const [y, n, c, fv = 1000] = a;
         const coup = fv * c;
@@ -3141,6 +3204,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
         return weighted / pv;
       },
       mduration: (a) => {
+        if (typeof a[0] === 'string') return excelDuration(a) / (1 + a[3] / a[4]);
         const y = a[0];
         return ProgEngine.builtins.duration(a) / (1 + y);
       },
@@ -3211,8 +3275,14 @@ CONVEXITY(10%, 5, 10%, 1000)`
       }
     },
 
+    calls: 0,
+    evalTop(node, env, fns) { // zera o contador que impede recursão explosiva de travar a tela
+      this.calls = 0;
+      return this.evalNode(node, env, fns);
+    },
+
     evalNode(node, env, fns, depth = 0) {
-      if (depth > 25) throw new Error('Recursão muito profunda');
+      if (depth > 500) throw new Error('Recursão muito profunda');
       switch (node.k) {
         case 'num': return node.v;
         case 'str': return node.v;
@@ -3250,8 +3320,14 @@ CONVEXITY(10%, 5, 10%, 1000)`
           }
         }
         case 'call': {
-          const args = node.args.map((a) => this.evalNode(a, env, fns, depth + 1));
+          if (++this.calls > 200000) throw new Error('Cálculo longo demais');
           const low = node.name.toLowerCase();
+          if (low === 'if' && !Object.prototype.hasOwnProperty.call(fns, low)) {
+            if (node.args.length < 3) throw new Error('IF(cond, sim, não)');
+            const cond = this.evalNode(node.args[0], env, fns, depth);
+            return this.evalNode(node.args[cond ? 1 : 2], env, fns, depth); // só o ramo escolhido
+          }
+          const args = node.args.map((a) => this.evalNode(a, env, fns, depth + 1));
           if (Object.prototype.hasOwnProperty.call(fns, low)) {
             const def = fns[low];
             if (args.length !== def.params.length) {
@@ -3281,7 +3357,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
       for (const raw of lines) {
         const line = raw.replace(/(\/\/|#).*$/, '').trim();
         if (!line) continue;
-        const fnMatch = line.match(/^([a-zA-Z_À-ÿ][a-zA-Z0-9_À-ÿ]*)\s*\(([^)]*)\)\s*=\s*(.+)$/);
+        const fnMatch = line.match(/^([a-zA-Z_À-ÿ][a-zA-Z0-9_À-ÿ]*)\s*\(([^)]*)\)\s*=(?!=)\s*(.+)$/);
         if (fnMatch) {
           const [, name, paramsRaw, bodySrc] = fnMatch;
           const params = paramsRaw.split(',').map((p) => p.trim()).filter(Boolean);
@@ -3305,7 +3381,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
         const line = raw.replace(/(\/\/|#).*$/, '').trim();
         if (!line) continue;
         try {
-          const fnMatch = line.match(/^([a-zA-Z_À-ÿ][a-zA-Z0-9_À-ÿ]*)\s*\(([^)]*)\)\s*=\s*(.+)$/);
+          const fnMatch = line.match(/^([a-zA-Z_À-ÿ][a-zA-Z0-9_À-ÿ]*)\s*\(([^)]*)\)\s*=(?!=)\s*(.+)$/);
           if (fnMatch) {
             const [, name, paramsRaw, bodySrc] = fnMatch;
             const params = paramsRaw.split(',').map((p) => p.trim()).filter(Boolean);
@@ -3317,13 +3393,13 @@ CONVEXITY(10%, 5, 10%, 1000)`
           const asgMatch = line.match(/^([a-zA-Z_À-ÿ][a-zA-Z0-9_À-ÿ]*)\s*=(?!=)\s*(.+)$/);
           if (asgMatch) {
             const [, name, exprSrc] = asgMatch;
-            const val = this.evalNode(this.parseExpression(this.tokenize(exprSrc)), env, fns);
+            const val = this.evalTop(this.parseExpression(this.tokenize(exprSrc)), env, fns);
             env[name] = val;
             if (typeof val === 'number') this.lastResult = val;
             results.push({ type: 'ok', expr: `${name} = ${exprSrc}`, val });
             continue;
           }
-          const val = this.evalNode(this.parseExpression(this.tokenize(line)), env, fns);
+          const val = this.evalTop(this.parseExpression(this.tokenize(line)), env, fns);
           if (typeof val === 'number') this.lastResult = val;
           if (val && typeof val === 'object' && val.__type === 'table') {
             results.push({ type: 'table', table: val });
@@ -3466,7 +3542,8 @@ CONVEXITY(10%, 5, 10%, 1000)`
           tvm: HP.tvm,
           regs: HP.regs,
           cf0: HP.cf0,
-          cfs: HP.cfs
+          cfs: HP.cfs,
+          tvmReady: HP.tvmReady
         },
         sci: {
           angle: SciEngine.angle,
@@ -3494,6 +3571,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
         if (Array.isArray(data.hp.regs)) HP.regs = data.hp.regs.slice(0, 10);
         if (typeof data.hp.cf0 === 'number') HP.cf0 = data.hp.cf0;
         if (Array.isArray(data.hp.cfs)) HP.cfs = data.hp.cfs;
+        if (typeof data.hp.tvmReady === 'boolean') HP.tvmReady = data.hp.tvmReady;
       }
       if (data.sci) {
         if (['DEG', 'RAD', 'GRAD'].includes(data.sci.angle)) SciEngine.angle = data.sci.angle;
@@ -3697,7 +3775,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
     try {
       const argExprs = formActiveFn.params.map((_, i) => $(`ff-${i}`).value.trim() || '0');
       const callStr = `${formActiveFn.name}(${argExprs.join(', ')})`;
-      const val = ProgEngine.evalNode(ProgEngine.parseExpression(ProgEngine.tokenize(callStr)), formScope.env, formScope.fns);
+      const val = ProgEngine.evalTop(ProgEngine.parseExpression(ProgEngine.tokenize(callStr)), formScope.env, formScope.fns);
       formLastNum = typeof val === 'number' ? val : null;
       resEl.textContent = ProgEngine.fmtVal(val);
       Tape.push('PROG', callStr, typeof val === 'number' ? val : String(val));
