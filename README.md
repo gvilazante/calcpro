@@ -24,7 +24,7 @@ O `sw.js` guarda uma cópia do app no aparelho. Quando há versão nova, ela é 
 ### Financeira (HP / RPN)
 
 - **Pilha:** `X`, `Y`, `Z`, `T`, sempre visível. `R↓` rola a pilha, `f R↓` troca X e Y, `g R↓` recupera o `LSTx`.
-- **TVM:** digite o valor e toque em `n`, `i`, `PV`, `PMT` ou `FV` para armazenar. Toque na tecla sem digitar nada para calcular. Entradas e saídas de caixa têm sinais opostos.
+- **TVM:** digite ou calcule o valor em `X` e toque em `n`, `i`, `PV`, `PMT` ou `FV` para armazenar. Logo após uma operação TVM, a próxima dessas teclas calcula, como na HP-12C. Entradas e saídas de caixa têm sinais opostos.
 - **Atalhos de taxa e prazo:** `g n` multiplica por 12 e armazena em `n`; `g i` divide por 12 e armazena em `i`.
 - **BEG/END:** `f %T` para pagamentos antecipados, `f Δ%` para postecipados.
 - **AMORT:** digite o número de períodos e toque em `f n`. `X` traz os juros, `Y` o principal, e `PV` passa a ser o saldo devedor.
@@ -32,6 +32,7 @@ O `sw.js` guarda uma cópia do app no aparelho. Quando há versão nova, ela é 
 - **NPV e IRR:** `f PV` calcula o NPV com a taxa em `i`; `f FV` calcula a IRR, em % ao período. Aqui `CF0` está em `t=0`, como na HP.
 - **Registradores:** `STO` ou `RCL` seguido de `0` a `9`. Aceita aritmética (`STO + 0`), e `RCL` também lê as variáveis TVM.
 - **FIX:** `f %` seguido de `0` a `9` define as casas decimais.
+- **Correção:** `f CLx` apaga o último dígito; `CLx` zera o `X`.
 - **Limpeza:** `f yˣ` zera o TVM; `f 1/x` zera TVM, registradores, fluxos e pilha.
 - **Reg / CF:** o botão no topo abre o inspetor com TVM, fluxos de caixa e `R0–R9`.
 
@@ -59,9 +60,10 @@ Cada linha é uma expressão, uma atribuição ou uma função. O interpretador 
 - Ponto decimal, vírgula entre argumentos e sufixo `%`: `PMT(1%, 12, 100000)`.
 - Vetores: `[-100, 40, 50, 60]`.
 - Datas entre aspas: `"2026-01-02"`. Também aceita `"02/01/2026"`.
-- Comparações (`==`, `!=`, `<`, `>`, `<=`, `>=`) e `if(cond, sim, não)`.
+- Comparações (`==`, `!=`, `<`, `>`, `<=`, `>=`) e `if(cond, sim, não)`, que avalia só o ramo escolhido.
+- Potências como no Excel: `-2^2` = 4 e `2^3^2` = 64. Para o negativo do quadrado, escreva `-(x^2)`. Na Científica, `-2^2` = −4.
 - Comentários com `//` ou `#`.
-- Funções próprias em uma linha: `dobro(x) = 2 * x`.
+- Funções próprias em uma linha: `dobro(x) = 2 * x`. Aceitam recursão de até 500 níveis: `fat(n) = if(n <= 1, 1, n * fat(n - 1))`.
 - Nomes de função não diferenciam maiúsculas de minúsculas; nomes de variável diferenciam.
 
 **Funções**
@@ -74,12 +76,14 @@ Cada linha é uma expressão, uma atribuição ou uma função. O interpretador 
 | Tabelas | `PRICE_TABLE(rate, nper, pv, [fv], [type])`, `SAC_TABLE(rate, nper, pv)`, até 360 períodos |
 | Taxas | `EFFECT(nominal, npery)`, `NOMINAL(effect, npery)`, `CAGR(vi, vf, n)` |
 | Calendário BR | `DU(d1, d2)`, `DC(d1, d2)`, `SOMADU(d, n)`, `FATOR_DU(taxa_aa, d1, d2)`, `PU_ZERO(vf, taxa_aa, d1, d2)` |
-| Renda fixa | `DURATION(ytm, nper, coupon_rate, [fv])`, `MDURATION(...)` e `CONVEXITY(...)` com os mesmos argumentos |
+| Renda fixa | `DURATION(settlement, maturity, coupon, yld, frequency, [basis])`, como no Excel, ou `DURATION(ytm, nper, coupon_rate, [fv])`, por número de períodos; `MDURATION(...)` aceita as duas formas; `CONVEXITY(ytm, nper, coupon_rate, [fv])` |
 | Opções | `BS_CALL(S, K, T, r, sigma)`, `BS_PUT(S, K, T, r, sigma)`, europeias, sem dividendos, `r` em capitalização contínua |
 | Estatística | `NORM_DIST(x, [média], [dp], [cumulativa])`, `NORM_CDF`, `NORM_PDF`, `SUM`, `AVG`, `MIN`, `MAX`, `VAR`, `STDEV` (as duas últimas amostrais) |
 | Matemática | `ROUND`, `ABS`, `SQRT`, `CBRT`, `LN`, `LOG` (base 10), `EXP`, `POW`, `SIN`, `COS`, `TAN` (em radianos) |
 
 Também funcionam os nomes `VP`, `VF`, `TAXA`, `VPL` e `TIR`.
+
+Na forma do Excel, `DURATION` e `MDURATION` reproduzem os exemplos da documentação da Microsoft, com liquidação em data de cupom. Com liquidação no meio do período de cupom, o resultado ainda não foi comparado com o Excel.
 
 **`NPV` desconta a partir de `t=1`**, como no Excel. Some o fluxo inicial por fora: `cf0 + NPV(taxa, cfs)`.
 
@@ -141,16 +145,6 @@ SAC_TABLE(1%, 12, 100000)
 ```
 
 `pmt_sac` → `9,333.333333`. Toque em **Usar (Form)** para preencher os parâmetros em campos.
-
-## Limitações conhecidas
-
-- **TVM só armazena número digitado.** Se o valor em `X` vier de uma conta (`2 ENTER 100 ×`), tocar em `PV` calcula `PV` em vez de armazenar, ao contrário da HP-12C. Redigite o valor.
-- **`f CLx` (BKSP) não apaga o último dígito.** Use `CLx` e redigite.
-- **Expoente negativo na Científica exige parênteses:** `2^(-3)`, não `2^-3`.
-- **Potências no Prog diferem do Excel:** `-2^2` dá `-4` (no Excel, `4`) e `2^3^2` dá `512` (no Excel, `64`). Use parênteses.
-- **`DURATION` e `MDURATION` não seguem a assinatura do Excel:** recebem número de períodos, não datas.
-- **`if` avalia os dois ramos.** Funções recursivas param com erro, e `if(1>0, 7, 1/0)` dá erro.
-- **Comparação que começa por função dá erro:** escreva `4 == f(4)`, não `f(4) == 4`.
 
 ## Privacidade
 
