@@ -1026,15 +1026,15 @@
       </div>
 
       <div class="stack-preview">
-        <div class="stack-cell"><b>T</b><span id="stk-t">0,00</span></div>
-        <div class="stack-cell"><b>Z</b><span id="stk-z">0,00</span></div>
-        <div class="stack-cell"><b>Y</b><span id="stk-y">0,00</span></div>
+        <div class="stack-cell"><b>T</b><span id="stk-t">0.00</span></div>
+        <div class="stack-cell"><b>Z</b><span id="stk-z">0.00</span></div>
+        <div class="stack-cell"><b>Y</b><span id="stk-y">0.00</span></div>
       </div>
 
-      <div class="lcd-main" id="hp-display">0,00</div>
+      <div class="lcd-main" id="hp-display">0.00</div>
       <div class="lcd-sub">
         <span id="hp-status">RPN pronto</span>
-        <span id="hp-lastx">LSTx: 0,00</span>
+        <span id="hp-lastx">LSTx: 0.00</span>
       </div>
     </div>
 
@@ -1085,7 +1085,7 @@
       <!-- Row 6: ENTER/0/./CLx/plus -->
       <button class="key enter-key" data-k="ENTER" type="button"><span class="lbl-main">ENTER</span></button>
       <button class="key num" data-k="0" type="button"><span class="lbl-main">0</span></button>
-      <button class="key num" data-k="." type="button"><span class="lbl-main">,</span></button>
+      <button class="key num" data-k="." type="button"><span class="lbl-main">.</span></button>
       <button class="key fn" data-k="CLX" type="button"><span class="lbl-f">BKSP</span><span class="lbl-main">CLx</span></button>
       <button class="key op" data-k="+" type="button"><span class="lbl-main">+</span></button>
 
@@ -1153,7 +1153,7 @@
 
       <button class="key fn" data-s="Ans" type="button"><span class="lbl-main">Ans</span></button>
       <button class="key num" data-s="0" type="button"><span class="lbl-main">0</span></button>
-      <button class="key num" data-s="." type="button"><span class="lbl-main">,</span></button>
+      <button class="key num" data-s="." type="button"><span class="lbl-main">.</span></button>
       <button class="key eq" data-s="=" type="button"><span class="lbl-main">=</span></button>
       <button class="key op" data-s="+" type="button"><span class="lbl-main">+</span></button>
     </div>
@@ -1277,7 +1277,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       <p style="margin:0 0 8px;"><strong style="color:var(--blue);">Científica (Algébrica):</strong></p>
       <ul style="margin:0 0 12px; padding-left:18px;">
         <li>Suporta parênteses aninhados, multiplicação implícita (<code>2(3+4)</code>, <code>3π</code>) e cálculo em tempo real.</li>
-        <li>Toque em <strong>2nd</strong> para <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>exp</code>, <code>10^x</code>, <code>cbrt</code>, <code>nCr(n;k)</code>, <code>nPr(n;k)</code> e o separador <code>;</code>.</li>
+        <li>Toque em <strong>2nd</strong> para <code>asin</code>, <code>acos</code>, <code>atan</code>, <code>exp</code>, <code>10^x</code>, <code>cbrt</code>, <code>nCr(n,k)</code>, <code>nPr(n,k)</code> e o separador <code>,</code>.</li>
         <li>Toque em qualquer linha do histórico para reutilizar a expressão ou resultado.</li>
       </ul>
       <p style="margin:0 0 8px;"><strong style="color:var(--ok);">Modo Programável (Excel EN + ANBIMA):</strong></p>
@@ -1354,29 +1354,29 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
   }
 
-  function formatPt(num, fix = 2, maxLen = 15) {
+  function formatNum(num, fix = 2, maxLen = 15) {
     if (!Number.isFinite(num)) return 'Error';
     if (Object.is(num, -0) || Math.abs(num) < 1e-13) num = 0;
     const abs = Math.abs(num);
     if (abs !== 0 && (abs >= 1e12 || abs < Math.pow(10, -Math.max(fix, 6)))) {
-      return num.toExponential(Math.min(Math.max(fix, 2), 8)).replace('.', ',');
+      return num.toExponential(Math.min(Math.max(fix, 2), 8));
     }
     const fixed = num.toFixed(fix);
     const [intPart, decPart] = fixed.split('.');
     const sign = intPart.startsWith('-') ? '-' : '';
     const digits = sign ? intPart.slice(1) : intPart;
-    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    const out = decPart !== undefined ? `${sign}${grouped},${decPart}` : `${sign}${grouped}`;
-    return out.length > maxLen ? num.toExponential(6).replace('.', ',') : out;
+    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const out = decPart !== undefined ? `${sign}${grouped}.${decPart}` : `${sign}${grouped}`;
+    return out.length > maxLen ? num.toExponential(6) : out;
   }
 
   function formatCompact(num) {
     if (!Number.isFinite(num)) return 'Err';
     if (Object.is(num, -0) || Math.abs(num) < 1e-12) return '0';
     const abs = Math.abs(num);
-    if (abs >= 1e7 || abs < 1e-4) return num.toExponential(2).replace('.', ',');
+    if (abs >= 1e7 || abs < 1e-4) return num.toExponential(2);
     const rounded = Number(num.toPrecision(7));
-    return String(rounded).replace('.', ',');
+    return String(rounded);
   }
 
   function factorial(n) {
@@ -1643,7 +1643,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     },
     commitBuffer() {
       if (this.entering) {
-        const cleaned = this.buf.replace(',', '.');
+        const cleaned = this.buf;
         const v = parseFloat(cleaned);
         this.setX(Number.isFinite(v) ? v : 0);
         this.entering = false;
@@ -2010,9 +2010,9 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         if (!this.entering) {
           this.lift();
           this.entering = true;
-          this.buf = '0,';
-        } else if (!this.buf.includes(',') && !this.buf.includes('e')) {
-          this.buf += ',';
+          this.buf = '0.';
+        } else if (!this.buf.includes('.') && !this.buf.includes('e')) {
+          this.buf += '.';
         }
         this.liftPending = true;
         this.render();
@@ -2222,7 +2222,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         disp.textContent = this.buf || '0';
         disp.classList.remove('error');
       } else {
-        disp.textContent = formatPt(this.stack[0], this.fix);
+        disp.textContent = formatNum(this.stack[0], this.fix);
         disp.classList.remove('error');
       }
 
@@ -2278,7 +2278,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     },
 
     tokenize(src) {
-      const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+      const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
       const tokens = [];
       let i = 0;
       while (i < s.length) {
@@ -2436,7 +2436,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         } else if (t.type === 'fn') {
           const fn = t.val;
           if (fn === 'nCr' || fn === 'nPr') {
-            if (stk.length < 2) throw new Error(`Use ${fn}(n;k)`);
+            if (stk.length < 2) throw new Error(`Use ${fn}(n,k)`);
             const k = stk.pop(), n = stk.pop();
             const r = fn === 'nCr' ? nCr(n, k) : nPr(n, k);
             if (!Number.isFinite(r)) throw new Error('Domínio inválido');
@@ -2514,7 +2514,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       // Token insertion
       let insert = key;
       if (key === 'pi') insert = 'π';
-      else if (key === ',') insert = ';';
+      else if (key === ',') insert = ',';
       else if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'ln', 'log', 'exp'].includes(key)) {
         insert = key + '(';
       }
@@ -2541,7 +2541,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         const activeKey = this.second ? btn.dataset.alt : btn.dataset.s;
         const labelMap = {
           'sqrt(': '√', 'cbrt(': '∛', 'abs(': '|x|', 'nCr(': 'nCr', 'nPr(': 'nPr',
-          '^': 'xʸ', '^2': 'x²', '10^': '10ˣ', '!': 'n!', ',': ';'
+          '^': 'xʸ', '^2': 'x²', '10^': '10ˣ', '!': 'n!', ',': ','
         };
         lbl.textContent = labelMap[activeKey] || activeKey;
       });
@@ -2602,8 +2602,8 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       if (!Number.isFinite(num)) return 'Error';
       if (Object.is(num, -0) || Math.abs(num) < 1e-13) return '0';
       const abs = Math.abs(num);
-      if (abs >= 1e11 || abs < 1e-7) return num.toExponential(7).replace('.', ',');
-      return String(Number(num.toPrecision(12))).replace('.', ',');
+      if (abs >= 1e11 || abs < 1e-7) return num.toExponential(7);
+      return String(Number(num.toPrecision(12)));
     }
   };
 
@@ -3592,12 +3592,12 @@ CONVEXITY(10%, 5, 10%, 1000)`
   function renderInspector() {
     $('insp-mode').textContent = HP.beg ? 'BEG' : 'END';
     $('insp-tvm').innerHTML = Object.entries(HP.tvm).map(([k, v]) => `
-      <div class="reg-row"><b>${k}</b><span>${formatPt(v, HP.fix)}</span></div>
+      <div class="reg-row"><b>${k}</b><span>${formatNum(v, HP.fix)}</span></div>
     `).join('');
 
-    const cfRows = [`<tr><td>CF₀</td><td>${formatPt(HP.cf0, HP.fix)}</td><td>1</td></tr>`];
+    const cfRows = [`<tr><td>CF₀</td><td>${formatNum(HP.cf0, HP.fix)}</td><td>1</td></tr>`];
     HP.cfs.forEach((c, idx) => {
-      cfRows.push(`<tr><td>CF${idx + 1}</td><td>${formatPt(c.cf, HP.fix)}</td><td>${c.n}</td></tr>`);
+      cfRows.push(`<tr><td>CF${idx + 1}</td><td>${formatNum(c.cf, HP.fix)}</td><td>${c.n}</td></tr>`);
     });
     $('insp-cf-body').innerHTML = cfRows.join('');
 

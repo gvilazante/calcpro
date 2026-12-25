@@ -14,10 +14,12 @@ O `sw.js` guarda uma cópia do app no aparelho. Quando há versão nova, ela é 
 
 ## Módulos
 
+Todas as abas usam ponto decimal. No teclado físico, a vírgula também entra como decimal na Financeira e na Científica.
+
 | Aba | O que faz | Formato numérico |
 |---|---|---|
-| **Financeira** | RPN, TVM, amortização, fluxos de caixa | `1.234,56` |
-| **Científica** | Expressões algébricas | `1234,56` |
+| **Financeira** | RPN, TVM, amortização, fluxos de caixa | `1,234.56` |
+| **Científica** | Expressões algébricas | `1234.56` |
 | **Prog** | Scripts no padrão Excel em inglês | `1,234.56` |
 | **Tape** | Log das operações | — |
 
@@ -39,7 +41,7 @@ O `sw.js` guarda uma cópia do app no aparelho. Quando há versão nova, ela é 
 Exemplo, prestação de R$ 100.000 em 12 meses a 1% a.m.:
 
 ```text
-12 n   1 i   100000 PV   0 FV   PMT   →   -8.884,88
+12 n   1 i   100000 PV   0 FV   PMT   →   -8,884.88
 ```
 
 ### Científica (algébrica)
@@ -47,8 +49,8 @@ Exemplo, prestação de R$ 100.000 em 12 meses a 1% a.m.:
 - **Parênteses aninhados**, com indicador dos que estão abertos. O `=` fecha os que faltarem.
 - **Multiplicação implícita:** `2(3+4)` = 14; `3π` também funciona.
 - **Ângulos:** `DEG`, `RAD` e `GRAD`.
-- **Tecla `2nd`:** `asin`, `acos`, `atan`, `exp`, `10ˣ`, `∛`, `x²`, `nCr`, `nPr`, `|x|` e o separador `;`.
-- **Argumentos separados por `;`**, porque a vírgula é decimal: `nCr(5;2)` = 10.
+- **Tecla `2nd`:** `asin`, `acos`, `atan`, `exp`, `10ˣ`, `∛`, `x²`, `nCr`, `nPr`, `|x|` e o separador `,`.
+- **Argumentos separados por vírgula:** `nCr(5,2)` = 10.
 - **Histórico clicável:** toque em uma linha para recarregar a expressão. `Ans` guarda o último resultado.
 
 ### Prog (DSL declarativa)
@@ -123,7 +125,7 @@ cfs = [40, 50, 60]
 IRR([-100, 40, 50, 60])
 ```
 
-`NPV` → `22.76483847` · `IRR` → `0.21647785` (21,65%)
+`NPV` → `22.76483847` · `IRR` → `0.21647785` (21.65%)
 
 **Dias úteis e PU de um título zero cupom**
 
