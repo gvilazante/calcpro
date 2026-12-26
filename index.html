@@ -1271,7 +1271,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       <ul style="margin:0 0 12px; padding-left:18px;">
         <li>Digite o número e pressione <strong>n, i, PV, PMT, FV</strong> para armazenar; logo após uma operação TVM, pressione outra dessas teclas para <strong>calcular</strong>.</li>
         <li><strong>f + yˣ</strong> limpa TVM (FIN); <strong>f + CLx</strong> limpa TVM, registros, CFs e pilha (REG).</li>
-        <li><strong>f + 0–9</strong> define casas decimais (FIX).</li>
+        <li><strong>f + 0–9</strong> define casas decimais (FIX); <strong>f + .</strong> usa notação científica.</li>
         <li><strong>g + PV</strong> = CF₀ · <strong>g + PMT</strong> = CFⱼ · <strong>g + FV</strong> = Nⱼ · <strong>f + PV</strong> = NPV (usa <code>i</code>) · <strong>f + FV</strong> = IRR.</li>
         <li><strong>f + n</strong> = AMORT para <code>X</code> períodos (X = juros, Y = principal; atualiza PV).</li>
         <li><strong>STO / RCL</strong> + 0–9 (aceita <code>STO + 0</code>, etc.).</li>
@@ -1441,7 +1441,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       if (typeof item.result !== 'number') return String(item.result);
       if (item.mod === 'SCI') return SciEngine.fmtSci(item.result);
       if (item.mod === 'PROG') return ProgEngine.fmtVal(item.result);
-      return formatNum(item.result, HP.fix);
+      return HP.fmt(item.result);
     },
     clear() {
       this.entries = [];
@@ -1643,6 +1643,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     mod: null, // 'f' | 'g' | 'sto' | 'rcl'
     stoOp: null, // null | '+' | '-' | '*' | '/'
     fix: 2,
+    sci: false, // f . : visor em notação científica até o próximo f + 0–9
     beg: false,
     tvm: { n: 0, i: 0, PV: 0, PMT: 0, FV: 0 },
     regs: Array(10).fill(0),
@@ -1653,6 +1654,10 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     status: 'RPN pronto',
 
     x() { return this.stack[0]; },
+    fmt(num) { // formato do visor, do Reg / CF e do Tape
+      if (this.sci && Number.isFinite(num)) return num.toExponential(6);
+      return formatNum(num, this.fix);
+    },
     setX(val) { this.stack[0] = Object.is(val, -0) ? 0 : val; this.tvmReady = false; },
     lift() {
       if (this.liftPending) {
@@ -1789,9 +1794,10 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       if (this.mod === 'f') {
         this.mod = null;
         this.commitBuffer();
-        if (/^[0-9]$/.test(key)) { // FIX, como na HP-12C: f + número de casas
-          this.fix = parseInt(key, 10);
-          this.status = `Casas decimais: ${this.fix}`;
+        if (/^[0-9.]$/.test(key)) { // como na HP-12C: f + número de casas; f . = científica
+          this.sci = key === '.';
+          if (!this.sci) this.fix = parseInt(key, 10);
+          this.status = this.sci ? 'Notação científica' : `Casas decimais: ${this.fix}`;
           this.render();
           Tape.render(); // resultados da Financeira seguem o FIX
           persist();
@@ -2230,7 +2236,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         disp.textContent = this.buf || '0';
         disp.classList.remove('error');
       } else {
-        disp.textContent = formatNum(this.stack[0], this.fix);
+        disp.textContent = this.fmt(this.stack[0]);
         disp.classList.remove('error');
       }
 
@@ -2245,7 +2251,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       $('flag-sto').classList.toggle('on', this.mod === 'sto');
       $('flag-rcl').classList.toggle('on', this.mod === 'rcl');
       $('flag-beg').classList.toggle('on', this.beg);
-      $('flag-fix').textContent = `FIX ${this.fix}`;
+      $('flag-fix').textContent = this.sci ? 'SCI' : `FIX ${this.fix}`;
       const cfCount = this.cfs.length + (this.cf0 !== 0 ? 1 : 0);
       $('flag-cf').textContent = `CF:${cfCount}`;
 
@@ -3546,6 +3552,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
           stack: HP.stack,
           lastX: HP.lastX,
           fix: HP.fix,
+          sci: HP.sci,
           beg: HP.beg,
           tvm: HP.tvm,
           regs: HP.regs,
@@ -3574,6 +3581,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
         if (Array.isArray(data.hp.stack)) HP.stack = data.hp.stack;
         if (typeof data.hp.lastX === 'number') HP.lastX = data.hp.lastX;
         if (typeof data.hp.fix === 'number') HP.fix = data.hp.fix;
+        if (typeof data.hp.sci === 'boolean') HP.sci = data.hp.sci;
         if (typeof data.hp.beg === 'boolean') HP.beg = data.hp.beg;
         if (data.hp.tvm) HP.tvm = { ...HP.tvm, ...data.hp.tvm };
         if (Array.isArray(data.hp.regs)) HP.regs = data.hp.regs.slice(0, 10);
@@ -3600,12 +3608,12 @@ CONVEXITY(10%, 5, 10%, 1000)`
   function renderInspector() {
     $('insp-mode').textContent = HP.beg ? 'BEG' : 'END';
     $('insp-tvm').innerHTML = Object.entries(HP.tvm).map(([k, v]) => `
-      <div class="reg-row"><b>${k}</b><span>${formatNum(v, HP.fix)}</span></div>
+      <div class="reg-row"><b>${k}</b><span>${HP.fmt(v)}</span></div>
     `).join('');
 
-    const cfRows = [`<tr><td>CF₀</td><td>${formatNum(HP.cf0, HP.fix)}</td><td>1</td></tr>`];
+    const cfRows = [`<tr><td>CF₀</td><td>${HP.fmt(HP.cf0)}</td><td>1</td></tr>`];
     HP.cfs.forEach((c, idx) => {
-      cfRows.push(`<tr><td>CF${idx + 1}</td><td>${formatNum(c.cf, HP.fix)}</td><td>${c.n}</td></tr>`);
+      cfRows.push(`<tr><td>CF${idx + 1}</td><td>${HP.fmt(c.cf)}</td><td>${c.n}</td></tr>`);
     });
     $('insp-cf-body').innerHTML = cfRows.join('');
 
