@@ -33,7 +33,7 @@ Todas as abas usam ponto decimal. No teclado físico, a vírgula também entra c
 - **Fluxos de caixa:** `g PV` = `CF0` (e apaga os `CFj` anteriores), `g PMT` = `CFj`, `g FV` = `Nj` (repetições, de 1 a 999).
 - **NPV e IRR:** `f PV` calcula o NPV com a taxa em `i`; `f FV` calcula a IRR, em % ao período. Aqui `CF0` está em `t=0`, como na HP.
 - **Registradores:** `STO` ou `RCL` seguido de `0` a `9`. Aceita aritmética (`STO + 0`), e `RCL` também lê as variáveis TVM.
-- **FIX:** `f %` seguido de `0` a `9` define as casas decimais.
+- **FIX:** `f` seguido de `0` a `9` define as casas decimais, como na HP-12C.
 - **Correção:** `CLx` zera o `X`.
 - **Limpeza:** `f yˣ` zera o TVM; `f CLx` zera TVM, registradores, fluxos, pilha e `LSTx`, como o CLEAR REG da HP-12C.
 - **Reg / CF:** o botão no topo abre o inspetor com TVM, fluxos de caixa e `R0–R9`.

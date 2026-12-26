@@ -1061,7 +1061,7 @@
       <button class="key fn" data-k="INV" type="button"><span class="lbl-main">1/x</span><span class="lbl-g">eˣ</span></button>
       <button class="key fn" data-k="PCTT" type="button"><span class="lbl-f">BEG</span><span class="lbl-main">%T</span><span class="lbl-g">LN</span></button>
       <button class="key fn" data-k="DPCT" type="button"><span class="lbl-f">END</span><span class="lbl-main">Δ%</span><span class="lbl-g">FRAC</span></button>
-      <button class="key fn" data-k="PCT" type="button"><span class="lbl-f">FIX</span><span class="lbl-main">%</span><span class="lbl-g">INTG</span></button>
+      <button class="key fn" data-k="PCT" type="button"><span class="lbl-main">%</span><span class="lbl-g">INTG</span></button>
 
       <!-- Row 3: Stack/CHS/7-9/div -->
       <button class="key fn" data-k="CHS" type="button"><span class="lbl-f">n!</span><span class="lbl-main">CHS</span><span class="lbl-g">π</span></button>
@@ -1271,7 +1271,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       <ul style="margin:0 0 12px; padding-left:18px;">
         <li>Digite o número e pressione <strong>n, i, PV, PMT, FV</strong> para armazenar; logo após uma operação TVM, pressione outra dessas teclas para <strong>calcular</strong>.</li>
         <li><strong>f + yˣ</strong> limpa TVM (FIN); <strong>f + CLx</strong> limpa TVM, registros, CFs e pilha (REG).</li>
-        <li><strong>f + %</strong> seguido de 0–9 define casas decimais (FIX).</li>
+        <li><strong>f + 0–9</strong> define casas decimais (FIX).</li>
         <li><strong>g + PV</strong> = CF₀ · <strong>g + PMT</strong> = CFⱼ · <strong>g + FV</strong> = Nⱼ · <strong>f + PV</strong> = NPV (usa <code>i</code>) · <strong>f + FV</strong> = IRR.</li>
         <li><strong>f + n</strong> = AMORT para <code>X</code> períodos (X = juros, Y = principal; atualiza PV).</li>
         <li><strong>STO / RCL</strong> + 0–9 (aceita <code>STO + 0</code>, etc.).</li>
@@ -1640,7 +1640,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     entering: false,
     liftPending: true,
     buf: '',
-    mod: null, // 'f' | 'g' | 'sto' | 'rcl' | 'fix'
+    mod: null, // 'f' | 'g' | 'sto' | 'rcl'
     stoOp: null, // null | '+' | '-' | '*' | '/'
     fix: 2,
     beg: false,
@@ -1698,20 +1698,6 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       if (this.err) {
         this.clearErr();
         if (key === 'CLX' || key === 'ENTER') { this.render(); return; }
-      }
-
-      // Handle FIX digit wait
-      if (this.mod === 'fix') {
-        if (/^[0-9]$/.test(key)) {
-          this.fix = parseInt(key, 10);
-          this.status = `Casas decimais: ${this.fix}`;
-          this.mod = null;
-          this.render();
-          Tape.render(); // resultados da Financeira seguem o FIX
-          persist();
-          return;
-        }
-        this.mod = null;
       }
 
       // Handle STO / RCL
@@ -1803,6 +1789,14 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       if (this.mod === 'f') {
         this.mod = null;
         this.commitBuffer();
+        if (/^[0-9]$/.test(key)) { // FIX, como na HP-12C: f + número de casas
+          this.fix = parseInt(key, 10);
+          this.status = `Casas decimais: ${this.fix}`;
+          this.render();
+          Tape.render(); // resultados da Financeira seguem o FIX
+          persist();
+          return;
+        }
         switch (key) {
           case 'YX': // CLEAR FIN
             this.tvm = { n: 0, i: 0, PV: 0, PMT: 0, FV: 0 };
@@ -1826,10 +1820,6 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           case 'DPCT': // END
             this.beg = false;
             this.status = 'Modo END (postecipado)';
-            break;
-          case 'PCT': // FIX
-            this.mod = 'fix';
-            this.status = 'FIX (digite 0–9)';
             break;
           case 'PV': { // NPV
             const r = this.tvm.i / 100;
