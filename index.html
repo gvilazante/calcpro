@@ -1381,6 +1381,13 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     return String(rounded);
   }
 
+  // T, Z e Y: mesma regra do formatCompact, com até 4 casas na notação científica
+  function formatStack(num) {
+    const abs = Math.abs(num);
+    if (!Number.isFinite(num) || abs < 1e-12 || (abs >= 1e-4 && abs < 1e7)) return formatCompact(num);
+    return Number(num.toExponential(4)).toExponential();
+  }
+
   // Operandos no Tape: até 10 dígitos significativos
   function formatOperand(num) {
     if (!Number.isFinite(num)) return 'Err';
@@ -2246,9 +2253,9 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         disp.classList.remove('error');
       }
 
-      $('stk-t').textContent = formatCompact(this.stack[3]);
-      $('stk-z').textContent = formatCompact(this.stack[2]);
-      $('stk-y').textContent = formatCompact(this.stack[1]);
+      $('stk-t').textContent = formatStack(this.stack[3]);
+      $('stk-z').textContent = formatStack(this.stack[2]);
+      $('stk-y').textContent = formatStack(this.stack[1]);
       $('hp-lastx').textContent = `LSTx: ${formatCompact(this.lastX)}`;
       $('hp-status').textContent = this.status;
 
