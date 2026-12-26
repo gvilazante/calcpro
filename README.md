@@ -28,6 +28,7 @@ Todas as abas usam ponto decimal. No teclado físico, a vírgula também entra c
 - **Pilha:** `X`, `Y`, `Z`, `T`, sempre visível. `R↓` rola a pilha, `f R↓` troca X e Y, `g R↓` recupera o `LSTx`.
 - **TVM:** digite ou calcule o valor em `X` e toque em `n`, `i`, `PV`, `PMT` ou `FV` para armazenar. Logo após uma operação TVM, a próxima dessas teclas calcula, como na HP-12C. Entradas e saídas de caixa têm sinais opostos.
 - **Atalhos de taxa e prazo:** `g n` multiplica por 12 e armazena em `n`; `g i` divide por 12 e armazena em `i`.
+- **Taxas equivalentes, em juros compostos:** `f 1/x` (→a.a.) converte a taxa mensal em `X` para anual: `1` vira `12.682503`. `f %` (→a.m.) faz o inverso: `13.25` vira `1.042291`. Já `g n` e `g i` são lineares.
 - **BEG/END:** `f %T` para pagamentos antecipados, `f Δ%` para postecipados.
 - **AMORT:** digite o número de períodos e toque em `f n`. `X` traz os juros, `Y` o principal, e `PV` passa a ser o saldo devedor.
 - **Fluxos de caixa:** `g PV` = `CF0` (e apaga os `CFj` anteriores), `g PMT` = `CFj`, `g FV` = `Nj` (repetições, de 1 a 999).
