@@ -1381,6 +1381,15 @@ PMT(taxa, 12, 100000, 0)'></textarea>
     return String(rounded);
   }
 
+  // Operandos no Tape: até 10 dígitos significativos
+  function formatOperand(num) {
+    if (!Number.isFinite(num)) return 'Err';
+    if (Object.is(num, -0) || Math.abs(num) < 1e-13) return '0';
+    const abs = Math.abs(num);
+    const rounded = Number(num.toPrecision(10));
+    return abs >= 1e10 || abs < 1e-4 ? rounded.toExponential() : String(rounded);
+  }
+
   function factorial(n) {
     if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n) return NaN;
     if (n > 170) return Infinity;
@@ -1413,12 +1422,19 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       this.entries.unshift({
         mod,
         op,
-        result: typeof result === 'number' ? formatCompact(result) : String(result),
+        result: Number.isFinite(result) ? result : String(result), // número completo; formata só ao exibir
         ts: Date.now()
       });
       if (this.entries.length > 200) this.entries.pop();
       this.render();
       persist();
+    },
+    // Mesmo formato da aba de origem; registros antigos já são texto
+    fmt(item) {
+      if (typeof item.result !== 'number') return String(item.result);
+      if (item.mod === 'SCI') return SciEngine.fmtSci(item.result);
+      if (item.mod === 'PROG') return ProgEngine.fmtVal(item.result);
+      return formatNum(item.result, HP.fix);
     },
     clear() {
       this.entries = [];
@@ -1438,7 +1454,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         return `<div class="tape-item">
           <span class="tape-idx">${num}</span>
           <span class="tape-op"><span class="${tagCls}">${escapeHtml(item.mod)}</span>${escapeHtml(item.op)}</span>
-          <span class="tape-val">${escapeHtml(item.result)}</span>
+          <span class="tape-val">${escapeHtml(this.fmt(item))}</span>
         </div>`;
       }).join('');
     }
@@ -1684,6 +1700,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
           this.status = `Casas decimais: ${this.fix}`;
           this.mod = null;
           this.render();
+          Tape.render(); // resultados da Financeira seguem o FIX
           persist();
           return;
         }
@@ -1824,7 +1841,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
             this.setX(npv);
             this.liftPending = true;
             this.status = `NPV @ ${formatCompact(this.tvm.i)}%`;
-            Tape.push('HP', `f NPV (i=${formatCompact(this.tvm.i)}%)`, npv);
+            Tape.push('HP', `f NPV (i=${formatOperand(this.tvm.i)}%)`, npv);
             break;
           }
           case 'FV': { // IRR
@@ -2110,8 +2127,9 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         }
         this.drop(r);
         this.liftPending = true;
-        this.status = `${formatCompact(y)} ${key === 'YX' ? '^' : key} ${formatCompact(x)}`;
-        Tape.push('HP', this.status, r);
+        const sym = key === 'YX' ? '^' : key;
+        this.status = `${formatCompact(y)} ${sym} ${formatCompact(x)}`;
+        Tape.push('HP', `${formatOperand(y)} ${sym} ${formatOperand(x)}`, r);
         this.render();
         persist();
         return;
@@ -2126,7 +2144,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         this.setX(1 / x);
         this.liftPending = true;
         this.status = '1/x';
-        Tape.push('HP', `1/${formatCompact(x)}`, this.x());
+        Tape.push('HP', `1/${formatOperand(x)}`, this.x());
         this.render();
         persist();
         return;
@@ -2140,7 +2158,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         this.setX(r); // HP-12C keeps Y intact on %
         this.liftPending = true;
         this.status = `${formatCompact(x)}% de ${formatCompact(y)}`;
-        Tape.push('HP', this.status, r);
+        Tape.push('HP', `${formatOperand(x)}% de ${formatOperand(y)}`, r);
         this.render();
         persist();
         return;
@@ -2155,7 +2173,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         this.setX(r);
         this.liftPending = true;
         this.status = `Δ% (${formatCompact(y)} → ${formatCompact(x)})`;
-        Tape.push('HP', this.status, r);
+        Tape.push('HP', `Δ% (${formatOperand(y)} → ${formatOperand(x)})`, r);
         this.render();
         persist();
         return;
@@ -2170,7 +2188,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
         this.setX(r);
         this.liftPending = true;
         this.status = `%T`;
-        Tape.push('HP', `${formatCompact(x)} / ${formatCompact(y)} %T`, r);
+        Tape.push('HP', `${formatOperand(x)} / ${formatOperand(y)} %T`, r);
         this.render();
         persist();
         return;
@@ -3695,7 +3713,7 @@ CONVEXITY(10%, 5, 10%, 1000)`
   $('btn-copy-tape').addEventListener('click', () => {
     if (Tape.entries.length === 0) return toast('Tape vazio');
     const txt = Tape.entries.slice().reverse().map((e, i) =>
-      `${String(i + 1).padStart(3, '0')} [${e.mod}] ${e.op} => ${e.result}`
+      `${String(i + 1).padStart(3, '0')} [${e.mod}] ${e.op} => ${Tape.fmt(e)}`
     ).join('\n');
     const copyFallback = () => {
       const ta = document.createElement('textarea');
