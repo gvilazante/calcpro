@@ -34,8 +34,8 @@ Todas as abas usam ponto decimal. No teclado físico, a vírgula também entra c
 - **NPV e IRR:** `f PV` calcula o NPV com a taxa em `i`; `f FV` calcula a IRR, em % ao período. Aqui `CF0` está em `t=0`, como na HP.
 - **Registradores:** `STO` ou `RCL` seguido de `0` a `9`. Aceita aritmética (`STO + 0`), e `RCL` também lê as variáveis TVM.
 - **FIX:** `f %` seguido de `0` a `9` define as casas decimais.
-- **Correção:** `f CLx` apaga o último dígito; `CLx` zera o `X`.
-- **Limpeza:** `f yˣ` zera o TVM; `f 1/x` zera TVM, registradores, fluxos e pilha.
+- **Correção:** `CLx` zera o `X`.
+- **Limpeza:** `f yˣ` zera o TVM; `f CLx` zera TVM, registradores, fluxos, pilha e `LSTx`, como o CLEAR REG da HP-12C.
 - **Reg / CF:** o botão no topo abre o inspetor com TVM, fluxos de caixa e `R0–R9`.
 
 Exemplo, prestação de R$ 100.000 em 12 meses a 1% a.m.:

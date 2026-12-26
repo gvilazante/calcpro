@@ -1058,7 +1058,7 @@
 
       <!-- Row 2: Math + Stack -->
       <button class="key fn" data-k="YX" type="button"><span class="lbl-f">FIN</span><span class="lbl-main">yˣ</span><span class="lbl-g">√x</span></button>
-      <button class="key fn" data-k="INV" type="button"><span class="lbl-f">REG</span><span class="lbl-main">1/x</span><span class="lbl-g">eˣ</span></button>
+      <button class="key fn" data-k="INV" type="button"><span class="lbl-main">1/x</span><span class="lbl-g">eˣ</span></button>
       <button class="key fn" data-k="PCTT" type="button"><span class="lbl-f">BEG</span><span class="lbl-main">%T</span><span class="lbl-g">LN</span></button>
       <button class="key fn" data-k="DPCT" type="button"><span class="lbl-f">END</span><span class="lbl-main">Δ%</span><span class="lbl-g">FRAC</span></button>
       <button class="key fn" data-k="PCT" type="button"><span class="lbl-f">FIX</span><span class="lbl-main">%</span><span class="lbl-g">INTG</span></button>
@@ -1088,7 +1088,7 @@
       <button class="key enter-key" data-k="ENTER" type="button"><span class="lbl-main">ENTER</span></button>
       <button class="key num" data-k="0" type="button"><span class="lbl-main">0</span></button>
       <button class="key num" data-k="." type="button"><span class="lbl-main">.</span></button>
-      <button class="key fn" data-k="CLX" type="button"><span class="lbl-f">BKSP</span><span class="lbl-main">CLx</span></button>
+      <button class="key fn" data-k="CLX" type="button"><span class="lbl-f">REG</span><span class="lbl-main">CLx</span></button>
       <button class="key op" data-k="+" type="button"><span class="lbl-main">+</span></button>
 
       <!-- Row 7: Modifiers (aligns cleanly beside spanning ENTER) -->
@@ -1270,7 +1270,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       <p style="margin:0 0 8px;"><strong style="color:var(--gold);">Financeira (RPN / HP-12C):</strong></p>
       <ul style="margin:0 0 12px; padding-left:18px;">
         <li>Digite o número e pressione <strong>n, i, PV, PMT, FV</strong> para armazenar; logo após uma operação TVM, pressione outra dessas teclas para <strong>calcular</strong>.</li>
-        <li><strong>f + yˣ</strong> limpa TVM (FIN); <strong>f + 1/x</strong> limpa registros e CFs (REG).</li>
+        <li><strong>f + yˣ</strong> limpa TVM (FIN); <strong>f + CLx</strong> limpa TVM, registros, CFs e pilha (REG).</li>
         <li><strong>f + %</strong> seguido de 0–9 define casas decimais (FIX).</li>
         <li><strong>g + PV</strong> = CF₀ · <strong>g + PMT</strong> = CFⱼ · <strong>g + FV</strong> = Nⱼ · <strong>f + PV</strong> = NPV (usa <code>i</code>) · <strong>f + FV</strong> = IRR.</li>
         <li><strong>f + n</strong> = AMORT para <code>X</code> períodos (X = juros, Y = principal; atualiza PV).</li>
@@ -1802,15 +1802,6 @@ PMT(taxa, 12, 100000, 0)'></textarea>
       // f-shifted actions
       if (this.mod === 'f') {
         this.mod = null;
-        if (key === 'CLX') { // BKSP: antes do commit, para ainda haver dígito a apagar
-          if (this.entering) {
-            const rest = this.buf.slice(0, -1);
-            this.buf = rest === '' || rest === '-' ? '0' : rest;
-          }
-          this.status = 'RPN pronto';
-          this.render();
-          return;
-        }
         this.commitBuffer();
         switch (key) {
           case 'YX': // CLEAR FIN
@@ -1818,7 +1809,7 @@ PMT(taxa, 12, 100000, 0)'></textarea>
             this.status = 'FIN zerado';
             Tape.push('HP', 'f CLEAR FIN', 0);
             break;
-          case 'INV': // CLEAR REG
+          case 'CLX': // CLEAR REG (como na HP-12C)
             this.tvm = { n: 0, i: 0, PV: 0, PMT: 0, FV: 0 };
             this.regs.fill(0);
             this.cf0 = 0;
